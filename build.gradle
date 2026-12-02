@@ -1,7 +1,7 @@
 // Rust Elytra Client
 
 plugins {
-    id 'fabric-loom' version '1.17-SNAPSHOT'
+    id 'fabric-loom' version '1.17.19'
     id 'maven-publish'
     id 'java'
 }
@@ -15,7 +15,9 @@ base {
 
 
 repositories {
-    mavenLocal()
+    mavenLocal {
+        content { includeModule('dev.rstminecraft', 'RustClientCore') }
+    }
     // Nether path finder来源
     maven {
         name = 'babbaj-repo'
@@ -60,6 +62,7 @@ processResources {
 // Java21
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 21
+    it.options.encoding = "UTF-8"
 }
 
 java {
@@ -74,8 +77,9 @@ tasks.named("remapJar") {
     def baseName = project.property("archives_base_name")
     def modVersion = project.property("mod_version")
 
-    archiveBaseName = "${mcVersion}/${baseName}-${mcVersion}"
-    archiveVersion = ("${modVersion}")
+    destinationDirectory.set(layout.buildDirectory.dir("libs/${mcVersion}"))
+    archiveBaseName.set("${baseName}-${mcVersion}")
+    archiveVersion.set(modVersion.toString())
 }
 
 tasks.named("remapSourcesJar") {
@@ -83,8 +87,9 @@ tasks.named("remapSourcesJar") {
     def baseName = project.property("archives_base_name")
     def modVersion = project.property("mod_version")
 
-    archiveBaseName = "${mcVersion}/${baseName}-${mcVersion}"
-    archiveVersion = ("${modVersion}")
+    destinationDirectory.set(layout.buildDirectory.dir("libs/${mcVersion}"))
+    archiveBaseName.set("${baseName}-${mcVersion}")
+    archiveVersion.set(modVersion.toString())
 }
 
 publishing {
@@ -108,25 +113,3 @@ loom {
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
-
-
-def cleanLoomRustCache() {
-    def loomCacheDir = file("${project.rootDir}/.gradle/loom-cache")
-    if (!loomCacheDir.exists()) return
-
-    loomCacheDir.eachFileRecurse { file ->
-        def fileName = file.name.toLowerCase()
-        if (fileName.endsWith('.jar') && fileName.contains('rustclientcore') && fileName.contains('snapshot')) {
-            try {
-                if (file.exists() && file.delete()) {
-                    logger.lifecycle("====== [Fabric Rust] 删除重映射缓存: ${file.name} ======")
-                }
-            } catch (Exception ignored) {
-                logger.log(LogLevel.WARN, "====== [Fabric Rust] 警告：文件被占用: ${file.name} ======")
-
-            }
-        }
-    }
-}
-
-cleanLoomRustCache()
